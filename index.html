@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GLASSBLINK — OPEN SKY</title>
+    <meta
+      name="description"
+      content="10,000mの天空大陸を光速カタナブリンクと滑空で駆け抜ける全4幕・20ステージの3DハイスピードFPSアクション『GLASSBLINK — OPEN SKY』。リアルタイム3D戦績カード＆X投稿機能搭載。"
+    />
+    <meta name="theme-color" content="#0a1428" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="GLASSBLINK — OPEN SKY" />
+    <meta
+      property="og:description"
+      content="14空域・40ビーコン・20ステージの天空大陸をブリンク斬撃＆パリィで制圧する無料3DハイスピードFPSアクション！"
+    />
+    <meta property="og:image" content="./ogp.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GLASSBLINK — OPEN SKY" />
+    <meta
+      name="twitter:description"
+      content="10,000mの天空大陸を光速カタナブリンクで駆ける3DハイスピードFPS！全4幕・20ステージ・最終ボス搭載。"
+    />
+    <meta name="twitter:image" content="./ogp.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Noto+Sans+JP:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #87c4f4;
+        user-select: none;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CZENxdlm.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cmb9uD3p.css">
+  </head>
+  <body>
+    <main class="viewport-root">
+      <canvas id="webgl-canvas"></canvas>
+
+      <!-- KINETIC SCREEN OVERLAYS -->
+      <div class="chrono-vignette" id="chrono-vignette"></div>
+      <div class="overdrive-vignette" id="overdrive-vignette"></div>
+      <div class="glide-wings" id="glide-wings"></div>
+      <div class="speed-lines" id="speed-lines"></div>
+      <div class="fall-danger-overlay" id="fall-danger-overlay">
+        <div class="fall-streaks"></div>
+        <div class="fall-warn-strip" id="fall-warn-strip">⚠ ALTITUDE CRITICAL · [SPACE] 滑空 / ブリンクで緊急浮上</div>
+      </div>
+      <div class="fall-impact-overlay" id="fall-impact-overlay">
+        <div class="fall-impact-tag">SIGNAL LOST // EMERGENCY REBOOT</div>
+      </div>
+      <div class="flash-overlay" id="flash-overlay"></div>
+
+      <!-- 3D-PROJECTED ENEMY THREAT MARKERS -->
+      <div class="enemy-markers-layer" id="enemy-markers-layer"></div>
+
+      <!-- 3D-PROJECTED OBJECTIVE WAYPOINT PIN -->
+      <div class="obj-pin" id="obj-pin" style="display: none">
+        <div class="obj-arrow" id="obj-arrow"></div>
+        <div class="obj-diamond"></div>
+        <div class="obj-meta">
+          <span class="obj-lbl" id="obj-lbl">北の要塞・GLASS METROPOLIS</span>
+          <b class="obj-dist" id="obj-dist">195m</b>
+        </div>
+      </div>
+
+      <!-- TOP-CENTER FORTRESS ASSAULT / FINAL BOSS HP BAR -->
+      <div class="combat-boss-bar" id="combat-boss-bar" style="display: none">
+        <div class="cb-head">
+          <span class="cb-tag" id="cb-tag">FORTRESS ASSAULT</span>
+          <strong class="cb-name" id="cb-name">GLASS METROPOLIS</strong>
+          <span class="cb-stat" id="cb-stat">残 4 体</span>
+        </div>
+        <div class="cb-track">
+          <div class="cb-fill" id="cb-fill"></div>
+        </div>
+      </div>
+
+      <!-- ACTIVE SKY-TRIAL TIMER BAR -->
+      <div class="trial-hud" id="trial-hud" style="display: none">
+        <span class="th-name" id="th-name">SKYLINE DASH</span>
+        <span class="th-gates" id="th-gates">RING 1 / 6</span>
+        <strong class="th-time" id="th-time">00.0s</strong>
+        <span class="th-left" id="th-left">LEFT 30s</span>
+        <span class="th-exit"><kbd>X</kbd> EXIT</span>
+      </div>
+
+      <!-- 3D-PROJECTED MAGNETIC LOCK-ON RETICLE -->
+      <div class="lock-reticle" id="lock-reticle" style="display: none">
+        <div class="lock-ring"></div>
+        <div class="lock-diamond"></div>
+        <div class="lock-dist" id="lock-dist">28m</div>
+      </div>
+
+      <!-- CENTER CROSSHAIR + TACTICAL HIT-MARKER -->
+      <div class="crosshair" id="crosshair" style="display: none">
+        <span class="ch-t"></span>
+        <span class="ch-r"></span>
+        <span class="ch-b"></span>
+        <span class="ch-l"></span>
+        <span class="ch-dot"></span>
+        <div class="hit-marker" id="hit-marker">
+          <i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+
+      <!-- INTER-STAGE FAST SKY-LAUNCH PILL -->
+      <button type="button" class="fast-launch-pill" id="fast-launch-pill" style="display: none">
+        <kbd>G</kbd> <span id="fast-launch-lbl">STAGE 2 へ高速発射</span>
+      </button>
+
+      <!-- POINTER LOCK PROMPT -->
+      <div class="lock-hint" id="lock-hint" style="display: none">
+        CLICK TO AIM · <kbd>M</kbd> MAP · <kbd>ESC</kbd> PAUSE
+      </div>
+
+      <!-- REGION DISCOVERY / BEACON AWAKENED BANNER -->
+      <div class="world-banner" id="world-banner">
+        <div class="wb-title" id="wb-title">SOLAR OBSERVATORY</div>
+        <div class="wb-sub" id="wb-sub">40 SKY BEACONS · 14 REGIONS · 20-STAGE CAMPAIGN</div>
+      </div>
+
+      <!-- TOP OPEN-WORLD HUD -->
+      <header class="hud-top" id="hud-top" style="display: none">
+        <div class="hud-left-stack">
+          <div class="hud-region-card" id="hud-region-card">
+            <div class="hud-region-top">
+              <strong id="hud-region-name">SOLAR OBSERVATORY</strong>
+              <span class="hud-alt" id="hud-alt">ALT 0m</span>
+            </div>
+            <div class="hud-tally-row">
+              <span>BEACON <b id="hud-beacons">0 / 40</b></span>
+              <span>SHARD <b id="hud-orbs">0 / 320</b></span>
+            </div>
+          </div>
+
+          <div class="hud-objective-card" id="hud-objective-card">
+            <div class="hud-obj-head">
+              <span class="hud-obj-kicker" id="hud-obj-kicker">ACT 1/4 · STAGE 1/20</span>
+              <span class="hud-fort-pips" id="hud-fort-pips">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i>
+              </span>
+            </div>
+            <div class="hud-obj-line" id="hud-obj-line">正面の敵部隊を撃破せよ</div>
+            <div class="hud-contract-row" id="hud-contract-row" style="display: none">
+              <span class="hc-tag" id="hc-tag">BONUS</span>
+              <span class="hc-title" id="hc-title">空中撃破を決めろ</span>
+              <b class="hc-prog" id="hc-prog">0/4</b>
+            </div>
+          </div>
+
+          <div class="hud-mutator-pill" id="hud-mutator-pill" style="display: none">
+            <b id="hm-label">LOW-G SKY</b>
+            <span id="hm-desc">低重力空域</span>
+          </div>
+        </div>
+
+        <!-- LIVE 360° COMPASS RIBBON -->
+        <div class="compass-wrap">
+          <div class="compass-track" id="compass-track">
+            <div class="compass-ticks" id="compass-ticks"></div>
+            <div class="compass-markers" id="compass-markers"></div>
+          </div>
+          <div class="compass-needle">▼</div>
+        </div>
+
+        <div class="hud-top-right">
+          <button type="button" class="hud-mini-btn accent" id="btn-hud-map">M · MAP</button>
+          <button type="button" class="hud-mini-btn x-accent" id="btn-hud-share">𝕏 SHARE</button>
+          <button type="button" class="hud-mini-btn" id="btn-hud-home">R · HOME</button>
+          <button type="button" class="hud-mini-btn" id="btn-hud-mute">SFX ON</button>
+        </div>
+      </header>
+
+      <!-- BOTTOM KINETIC DOCK -->
+      <footer class="hud-bottom" id="hud-bottom" style="display: none">
+        <div class="hud-gauges">
+          <div class="speed-readout" id="speed-readout">
+            <strong id="hud-speed">0</strong>
+            <div class="speed-unit">
+              <span>KM/H</span>
+              <em class="glide-tag" id="glide-tag">GLIDE</em>
+            </div>
+          </div>
+          <div class="chrono-block">
+            <div class="shield-row">
+              <span class="shield-lbl" id="shield-lbl">SHIELD</span>
+              <div class="hp-cells" id="hp-cells">
+                <i class="on"></i><i class="on"></i><i class="on"></i>
+              </div>
+            </div>
+            <div class="wave-row">
+              <span class="wave-lbl"><kbd>Q</kbd> WAVE</span>
+              <div class="wave-cells" id="wave-cells">
+                <i class="on"></i><i class="on"></i>
+              </div>
+              <div class="wave-cd-track"><div class="wave-cd-fill" id="wave-cd-fill"></div></div>
+            </div>
+            <div class="chrono-head">
+              <span>CHRONO</span>
+              <span class="air-pips">
+                <i class="air-pip on" id="pip-jump1" title="AIR JUMP"></i>
+                <i class="air-pip" id="pip-jump2" style="display: none" title="TRIPLE JUMP"></i>
+                <i class="air-pip blink on" id="pip-blink" title="BLINK"></i>
+              </span>
+            </div>
+            <div class="chrono-track">
+              <div class="chrono-fill" id="chrono-fill"></div>
+            </div>
+            <div class="od-row">
+              <span class="od-lbl" id="od-lbl">OVERDRIVE</span>
+              <div class="od-track">
+                <div class="od-fill" id="od-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <span><kbd>WASD</kbd> 移動</span>
+          <span><kbd>SPACE</kbd> 跳躍 / 滑空</span>
+          <span><kbd>左クリック</kbd> 斬撃ブリンク / パリィ</span>
+          <span><kbd>Q / E</kbd> 真空斬撃波</span>
+          <span><kbd>空中C</kbd> メテオスラム</span>
+          <span><kbd>右クリック</kbd> スロー</span>
+          <span><kbd>G</kbd> 次ステージ</span>
+        </div>
+
+        <div class="hud-right-dock">
+          <div class="score-pop-feed" id="score-pop-feed"></div>
+          <div class="style-card" id="style-card">
+            <span class="style-lbl">STYLE</span>
+            <strong class="style-rank" id="style-rank">D</strong>
+            <div class="style-track"><div class="style-fill" id="style-fill"></div></div>
+          </div>
+          <div class="score-pill">
+            <span>SCORE</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="chain-card" id="chain-card">
+            <span class="chain-lbl">CHAIN</span>
+            <strong id="hud-chain">×1</strong>
+          </div>
+        </div>
+      </footer>
+
+      <!-- PANORAMIC OPEN-WORLD TITLE OVERLAY -->
+      <section class="title-overlay" id="title-overlay">
+        <div class="title-scrim"></div>
+        <div class="title-top">
+          <div class="title-tag"><span>35.6°N // 10,000M</span> 14-REGION · 20-STAGE SKY CONTINENT</div>
+          <button type="button" class="title-mute-btn" id="btn-title-mute">SFX: ON</button>
+        </div>
+
+        <div class="title-hero">
+          <div class="title-eyebrow">4-ACT / 20-STAGE SKY ASSAULT // HIGH-VELOCITY KATANA FPS</div>
+          <h1 class="title-logo">GLASS<span>BLINK</span></h1>
+          <div class="title-rule"></div>
+
+          <div class="title-goals">
+            <span><b>01</b> 大観測所 封鎖突破</span>
+            <i>▸</i>
+            <span><b>02</b> 全4幕・19の空中要塞を制圧</span>
+            <i>▸</i>
+            <span><b>03</b> 最終ボス SOLAR SERAPH OMEGA 撃破</span>
+          </div>
+
+          <div class="title-actions">
+            <button type="button" class="btn-play" id="btn-play">
+              <span class="btn-main" id="btn-play-main">START CAMPAIGN</span>
+              <span class="btn-sub" id="btn-play-sub">ACT I–IV // 20-STAGE SKY CAMPAIGN</span>
+            </button>
+            <button type="button" class="btn-courses" id="btn-world-map">
+              <span class="btn-main">WORLD MAP</span>
+              <span class="btn-sub" id="btn-map-sub">0 / 40 BEACONS</span>
+            </button>
+            <button type="button" class="btn-share-title" id="btn-title-share">
+              <span class="btn-main">𝕏 SHARE</span>
+              <span class="btn-sub">3D SNAP / 10KM ATLAS</span>
+            </button>
+          </div>
+
+          <div class="title-keys">
+            <span><kbd>左クリック</kbd> ブリンク斬撃 / 敵弾パリィ</span>
+            <span><kbd>Q / E</kbd> 貫通・真空斬撃波</span>
+            <span><kbd>空中C</kbd> メテオスラム衝撃波</span>
+            <span><kbd>SPACE長押し</kbd> プリズム滑空</span>
+            <span><kbd>右クリック</kbd> スロー集中</span>
+            <span><kbd>G</kbd> 次ステージ高速発射</span>
+          </div>
+        </div>
+
+        <div class="title-footer">
+          <div id="title-records">STAGES 0 / 20 · BEACONS 0 / 40 · SHARDS 0 / 320</div>
+          <div class="title-ver">10KM OPEN SKY CONTINENT</div>
+        </div>
+      </section>
+
+      <!-- MODAL BACKDROP (WORLD MAP / PAUSE) -->
+      <div class="modal-backdrop" id="modal-backdrop"></div>
+    </main>
+  </body>
+</html>
